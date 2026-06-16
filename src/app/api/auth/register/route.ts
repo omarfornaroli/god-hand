@@ -41,11 +41,11 @@ export async function POST(req: NextRequest) {
 
     const emailSent = await sendEmail({
       to: masterEmail,
-      subject: 'Nueva solicitud de registro administrativo - Sortealo',
+      subject: 'Nueva solicitud de registro administrativo - La mano de DIOS',
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
           <h1 style="color: #1e293b; text-align: center;">Solicitud de Acceso</h1>
-          <p style="font-size: 16px; color: #475569;">El usuario <strong>${email}</strong> desea registrarse como administrador en Sortealo.</p>
+          <p style="font-size: 16px; color: #475569;">El usuario <strong>${email}</strong> desea registrarse como administrador en La mano de DIOS.</p>
           <p style="font-size: 16px; color: #475569;">Haz clic en el botón de abajo para habilitar su registro y permitirle configurar su contraseña:</p>
           <div style="text-align: center; margin-top: 30px;">
             <a href="${baseUrl}/api/auth/approve?token=${approvalToken}" 

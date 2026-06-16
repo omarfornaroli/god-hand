@@ -74,7 +74,7 @@ export default function RegisterPage() {
         <CardHeader className="space-y-1 p-10 pb-6 text-center">
           <CardTitle className="text-3xl font-bold font-headline">Solicitar Acceso</CardTitle>
           <p className="text-slate-500 font-medium pt-2">
-            Regístrate para gestionar sorteos en Sortealo.
+            Regístrate para gestionar sorteos en La mano de DIOS.
           </p>
         </CardHeader>
         <form onSubmit={handleRegister}>

@@ -5,23 +5,29 @@ import bcrypt from 'bcryptjs';
 export interface IUser extends Document {
   email: string;
   password?: string;
+  firstName?: string;
+  lastName?: string;
   status: 'pending_approval' | 'pending_setup' | 'active';
   approvalToken?: string;
   setupToken?: string;
   isVerified: boolean;
+  hasDebts: boolean;
 }
 
 const UserSchema: Schema = new Schema({
   email: { type: String, required: true, unique: true },
   password: { type: String },
-  status: { 
-    type: String, 
+  firstName: { type: String },
+  lastName: { type: String },
+  status: {
+    type: String,
     enum: ['pending_approval', 'pending_setup', 'active'],
     default: 'pending_approval'
   },
   approvalToken: { type: String },
   setupToken: { type: String },
-  isVerified: { type: Boolean, default: false }
+  isVerified: { type: Boolean, default: false },
+  hasDebts: { type: Boolean, default: false }
 });
 
 // Corregido: En funciones async de Mongoose hooks no se debe usar el callback 'next'

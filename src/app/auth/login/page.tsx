@@ -111,7 +111,7 @@ export default function LoginPage() {
             </div>
           </div>
           <CardTitle className="text-3xl font-bold font-headline">Panel Admin</CardTitle>
-          <p className="text-slate-500">Ingresa para gestionar Sortealo</p>
+          <p className="text-slate-500">Ingresa para gestionar La mano de DIOS</p>
         </CardHeader>
         <Suspense fallback={<div className="p-10 text-center">Cargando...</div>}>
           <LoginForm />

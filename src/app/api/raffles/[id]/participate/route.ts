@@ -94,7 +94,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
       await sendEmail({
         to: email.toLowerCase().trim(),
-        subject: `🎟️ Tus números para el sorteo: ${updatedRaffle.name} - Sortealo`,
+        subject: `🎟️ Tus números para el sorteo: ${updatedRaffle.name} - La mano de DIOS`,
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 40px; border: 1px solid #eee; border-radius: 30px; background-color: #ffffff;">
             <div style="text-align: center; margin-bottom: 30px;">

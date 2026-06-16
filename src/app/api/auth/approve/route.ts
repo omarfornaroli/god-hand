@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 40px; border: 1px solid #eee; border-radius: 20px;">
           <h1 style="color: #2563eb; text-align: center;">¡Acceso Autorizado!</h1>
-          <p style="font-size: 16px; color: #475569;">Tu solicitud para Sortealo ha sido aprobada.</p>
+          <p style="font-size: 16px; color: #475569;">Tu solicitud para La mano de DIOS ha sido aprobada.</p>
           <p style="font-size: 16px; color: #475569;">Haz clic abajo para crear tu contraseña:</p>
           <div style="text-align: center; margin-top: 30px;">
             <a href="${setupLink}" 

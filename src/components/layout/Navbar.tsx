@@ -36,7 +36,7 @@ export function Navbar() {
             "font-headline text-2xl font-bold tracking-tight transition-colors",
             scrolled || isOpen ? "text-slate-900" : "text-white md:drop-shadow-md"
           )}>
-            Sortealo
+            La mano de DIOS
           </span>
         </Link>
 

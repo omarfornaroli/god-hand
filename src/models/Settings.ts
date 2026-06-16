@@ -5,6 +5,7 @@ export interface ISettings extends Document {
   heroBackgroundImageUrl: string;
   siteName: string;
   sponsors: string[]; // Array of image URLs for sponsors
+  nextDrawDate?: Date;
 }
 
 const SettingsSchema: Schema = new Schema({
@@ -12,8 +13,9 @@ const SettingsSchema: Schema = new Schema({
     type: String, 
     default: 'https://images.unsplash.com/photo-1568605117036-5fe5e790b738?q=80&w=2070&auto=format&fit=crop' 
   },
-  siteName: { type: String, default: 'Sortealo' },
-  sponsors: { type: [String], default: [] }
+  siteName: { type: String, default: 'La mano de DIOS' },
+  sponsors: { type: [String], default: [] },
+  nextDrawDate: { type: Date }
 }, { timestamps: true });
 
 export default mongoose.models.Settings || mongoose.model<ISettings>('Settings', SettingsSchema);

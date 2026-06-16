@@ -1,20 +1,20 @@
 
-import mongoose, { Schema, Document } from 'mongoose';
+import mongoose, { Document, Schema, Model } from 'mongoose';
 
 export interface IWinner extends Document {
-  raffleTitle: string;
-  winnerName: string;
-  ticketNumber: string;
-  date: Date;
-  image: string;
+  user: Schema.Types.ObjectId;
+  debts: Schema.Types.ObjectId[];
+  totalPaid: number;
+  drawDate: Date;
 }
 
 const WinnerSchema: Schema = new Schema({
-  raffleTitle: { type: String, required: true },
-  winnerName: { type: String, required: true },
-  ticketNumber: { type: String, required: true },
-  date: { type: Date, required: true },
-  image: { type: String, required: true },
+  user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  debts: [{ type: Schema.Types.ObjectId, ref: 'Debt' }],
+  totalPaid: { type: Number, required: true },
+  drawDate: { type: Date, default: Date.now }
 });
 
-export default mongoose.models.Winner || mongoose.model<IWinner>('Winner', WinnerSchema);
+const Winner: Model<IWinner> = mongoose.models.Winner || mongoose.model<IWinner>('Winner', WinnerSchema);
+
+export default Winner;

@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Sortealo | Exclusividad en Sorteos Online',
+  title: 'La mano de DIOS | Exclusividad en Sorteos Online',
   description: 'Participa en los sorteos más exclusivos de Argentina.',
 };
 

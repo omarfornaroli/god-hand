@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { toast } from '@/components/ui/use-toast';
+import { useToast } from '@/hooks/use-toast';
 
 interface Stats {
   totalDebts: number;
@@ -17,6 +17,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDrawing, setIsDrawing] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -40,7 +41,8 @@ export default function AdminDashboard() {
     try {
       const response = await fetch('/api/draws', { method: 'POST' });
       if (!response.ok) {
-        throw new Error('Error al realizar el sorteo');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Error al realizar el sorteo');
       }
       const winner = await response.json();
       toast({ 

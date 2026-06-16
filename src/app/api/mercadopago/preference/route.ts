@@ -4,7 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { decrypt } from '@/lib/session';
 import dbConnect from '@/lib/db';
 import Raffle from '@/models/Raffle';
-import User from '@/models/User';
+import User from '@/models/User'; // <-- Modelo de Cliente
+import Admin from '@/models/Admin'; // <-- Modelo de Administrador
 
 const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN || '' });
 
@@ -15,10 +16,10 @@ export async function POST(req: NextRequest) {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return NextResponse.json({ message: 'No autorizado: Token no proporcionado' }, { status: 401 });
     }
-    const token = authHeader.substring(7); // Extraer token
+    const token = authHeader.substring(7);
     
     const session = await decrypt(token);
-    if (!session || !session.id) {
+    if (!session || !session.id || !session.type) { // Validar que la sesión y el tipo existan
       return NextResponse.json({ message: 'No autorizado: Sesión inválida' }, { status: 401 });
     }
 
@@ -26,23 +27,29 @@ export async function POST(req: NextRequest) {
     const { raffleId, quantity, sellerCode } = await req.json();
 
     if (!raffleId || !quantity) {
-      return NextResponse.json({ message: 'Datos incompletos: Se requiere ID del sorteo y cantidad' }, { status: 400 });
+      return NextResponse.json({ message: 'Datos incompletos' }, { status: 400 });
     }
     if (!process.env.MP_ACCESS_TOKEN || !process.env.NEXT_PUBLIC_APP_URL) {
-        return NextResponse.json({ message: 'El servidor no está completamente configurado para pagos' }, { status: 500 });
+      return NextResponse.json({ message: 'Configuración de servidor incompleta para pagos' }, { status: 500 });
     }
 
     await dbConnect();
 
-    // 3. Búsqueda de datos en la Base de Datos (Fuente de Verdad)
+    // 3. Búsqueda del comprador (Admin o Cliente)
+    let buyer;
+    if (session.type === 'admin') {
+      buyer = await Admin.findById(session.id);
+    } else {
+      buyer = await User.findById(session.id);
+    }
+
+    if (!buyer) {
+      return NextResponse.json({ message: 'Comprador no encontrado' }, { status: 404 });
+    }
+
     const raffle = await Raffle.findById(raffleId);
     if (!raffle) {
       return NextResponse.json({ message: 'Sorteo no encontrado' }, { status: 404 });
-    }
-
-    const user = await User.findById(session.id);
-    if (!user) {
-      return NextResponse.json({ message: 'Usuario no encontrado' }, { status: 404 });
     }
 
     // 4. Creación de la preferencia de pago
@@ -62,11 +69,12 @@ export async function POST(req: NextRequest) {
           },
         ],
         payer: {
-          name: user.firstName,
-          surname: user.lastName,
-          email: user.email,
-          phone: { area_code: '', number: user.phone },
-          identification: { type: 'DNI', number: user.dni },
+          name: buyer.firstName,
+          surname: buyer.lastName || '', // Admins pueden no tener apellido
+          email: buyer.email,
+          // Los siguientes campos son más importantes para clientes
+          phone: { area_code: '', number: (buyer as any).phone || '' },
+          identification: { type: 'DNI', number: (buyer as any).dni || '' },
         },
         back_urls: {
           success: `${baseUrl}/raffles/${raffleId}?status=success`,
@@ -74,10 +82,11 @@ export async function POST(req: NextRequest) {
           pending: `${baseUrl}/raffles/${raffleId}?status=pending`,
         },
         auto_return: 'approved',
-        external_reference: raffleId,
         notification_url: `${baseUrl}/api/mercadopago/webhook`,
         metadata: {
-          user_id: user._id.toString(),
+          // Guardamos el tipo de comprador para el webhook
+          buyer_id: buyer._id.toString(),
+          buyer_type: session.type, 
           raffle_id: raffleId,
           quantity: quantity,
           seller_code: sellerCode || null,

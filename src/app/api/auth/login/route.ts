@@ -1,54 +1,44 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
-import User from '@/models/User';
+import User from '@/models/User'; // Modelo de Cliente
 import bcrypt from 'bcryptjs';
 import { encrypt } from '@/lib/session';
 
 export async function POST(req: NextRequest) {
   try {
     await dbConnect();
-    const { email, password, isAdminLogin } = await req.json(); // Se añade flag para diferenciar el login
+    const { email, password } = await req.json();
 
     if (!email || !password) {
       return NextResponse.json({ message: 'Credenciales incompletas' }, { status: 400 });
     }
 
+    // 1. Buscar al usuario únicamente en la colección de Clientes (User)
     const user = await User.findOne({ email: email.toLowerCase().trim() });
 
-    if (!user || !user.password) {
-      return NextResponse.json({ message: 'Credenciales inválidas' }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ message: 'Credenciales inválidas o cuenta no es de tipo cliente' }, { status: 401 });
     }
 
-    // Si es un intento de login de admin, pero el rol no es admin
-    if (isAdminLogin && user.role !== 'admin') {
-         return NextResponse.json({ message: 'Esta cuenta no tiene permisos de administrador' }, { status: 403 });
-    }
-
-    // Si es un intento de login de cliente, pero el rol no es cliente
-    if (!isAdminLogin && user.role !== 'client') {
-         return NextResponse.json({ message: 'Acceso solo para clientes. Dirígete al login de administrador.' }, { status: 403 });
-    }
-
+    // 2. Comparar la contraseña
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return NextResponse.json({ message: 'Credenciales inválidas' }, { status: 401 });
     }
     
-    // Para administradores, se mantiene la lógica de estado de aprobación
-    if (user.role === 'admin' && user.status !== 'active') {
-      return NextResponse.json({ message: 'Tu cuenta de administrador aún no está activa' }, { status: 403 });
-    }
-
+    // 3. Crear el token de sesión para el cliente
     const userData = { 
       id: user._id.toString(), 
       email: user.email,
       firstName: user.firstName,
-      role: user.role
+      // Se añade 'type' para diferenciar sesiones de admin/cliente en el middleware o frontend
+      type: 'client' 
     };
 
     const sessionToken = await encrypt(userData);
 
+    // 4. Devolver respuesta exitosa
     return NextResponse.json({ 
       success: true, 
       token: sessionToken,

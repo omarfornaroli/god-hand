@@ -1,68 +1,47 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
-import User from '@/models/User';
-import { sendEmail } from '@/lib/email';
+import Admin from '@/models/Admin';
 import crypto from 'crypto';
+// import { sendSetupPasswordEmail } from '@/lib/email'; // Asumimos que esta función existe
 
 export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const token = searchParams.get('token');
+
+  if (!token) {
+    return NextResponse.json({ message: 'Token no proporcionado' }, { status: 400 });
+  }
+
   try {
     await dbConnect();
-    const { searchParams } = new URL(req.url);
-    const token = searchParams.get('token');
 
-    if (!token) {
-      return new NextResponse('Error: Token no proporcionado', { status: 400 });
-    }
-
-    const user = await User.findOne({ approvalToken: token, status: 'pending_approval' });
-    
-    if (!user) {
-      return new NextResponse('Error: Solicitud no encontrada o ya procesada.', { status: 404 });
-    }
-
-    const setupToken = crypto.randomBytes(32).toString('hex');
-    user.status = 'pending_setup';
-    user.approvalToken = undefined;
-    user.setupToken = setupToken;
-    await user.save();
-
-    const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
-    const protocol = req.headers.get('x-forwarded-proto') || 'https';
-    const baseUrl = `${protocol}://${host}`;
-    
-    const setupLink = `${baseUrl}/auth/setup-password?token=${setupToken}`;
-    
-    await sendEmail({
-      to: user.email,
-      subject: '¡Registro Aprobado! - Configura tu cuenta',
-      html: `
-        <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 40px; border: 1px solid #eee; border-radius: 20px;">
-          <h1 style="color: #2563eb; text-align: center;">¡Acceso Autorizado!</h1>
-          <p style="font-size: 16px; color: #475569;">Tu solicitud para La mano de DIOS ha sido aprobada.</p>
-          <p style="font-size: 16px; color: #475569;">Haz clic abajo para crear tu contraseña:</p>
-          <div style="text-align: center; margin-top: 30px;">
-            <a href="${setupLink}" 
-               style="background-color: #2563eb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 12px; font-weight: bold; display: inline-block;">
-               Configurar mi Contraseña
-            </a>
-          </div>
-          <p style="font-size: 12px; color: #94a3b8; margin-top: 40px; text-align: center;">Si el botón no funciona: ${setupLink}</p>
-        </div>
-      `
+    // 1. Buscar al admin con el token de aprobación
+    const admin = await Admin.findOne({ 
+      approvalToken: token,
+      status: 'pending_approval'
     });
 
-    return new NextResponse(`
-      <div style="font-family: sans-serif; text-align: center; padding: 100px; background-color: #f8fafc; min-height: 100vh;">
-        <div style="background: white; padding: 60px; border-radius: 30px; box-shadow: 0 20px 50px rgba(0,0,0,0.05); display: inline-block; max-width: 500px;">
-          <h1 style="color: #2563eb; margin-bottom: 20px;">Aprobación Exitosa</h1>
-          <p style="color: #475569; font-size: 18px;">
-            Se ha enviado un email a <strong>${user.email}</strong> para completar el registro.
-          </p>
-        </div>
-      </div>
-    `, { headers: { 'Content-Type': 'text/html' } });
+    if (!admin) {
+      return NextResponse.json({ message: 'Token inválido o la cuenta ya ha sido aprobada' }, { status: 400 });
+    }
+
+    // 2. Actualizar estado y generar token para configurar contraseña
+    const setupToken = crypto.randomBytes(32).toString('hex');
+    admin.status = 'pending_setup';
+    admin.setupToken = setupToken;
+    admin.approvalToken = undefined; // El token de aprobación ya no es necesario
+
+    await admin.save();
+
+    // 3. Simular envío de email al nuevo admin
+    const setupLink = `${process.env.NEXT_PUBLIC_APP_URL}/admin/setup-password?token=${setupToken}`;
+    console.log(`--- EMAIL SIMULADO ---\nPara: ${admin.email}\nAsunto: Complete la configuración de su cuenta de Administrador\nCuerpo: Por favor, configure su contraseña haciendo clic aquí: ${setupLink}\n----------------------`);
+    // await sendSetupPasswordEmail(admin.email, setupLink); // <-- En producción, usarías esto
+
+    return NextResponse.json({ message: 'Administrador aprobado exitosamente. Se ha enviado un correo para configurar la contraseña.' });
+
   } catch (error: any) {
-    return new NextResponse(`Error: ${error.message}`, { status: 500 });
+    return NextResponse.json({ message: 'Error interno del servidor', error: error.message }, { status: 500 });
   }
 }

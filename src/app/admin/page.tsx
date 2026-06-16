@@ -21,7 +21,7 @@ export default function AdminPage() {
   const loadData = async (showLoading = true) => {
     const token = localStorage.getItem('adminToken');
     if (!token) {
-      window.location.replace('/auth/login');
+      window.location.replace('/admin/login');
       return;
     }
 
@@ -73,7 +73,7 @@ export default function AdminPage() {
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
     localStorage.removeItem('userSession');
-    window.location.replace('/auth/login');
+    window.location.replace('/admin/login');
   };
 
   if (loading) return (

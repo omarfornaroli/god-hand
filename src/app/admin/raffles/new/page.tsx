@@ -39,7 +39,7 @@ export default function NewRafflePage() {
   useEffect(() => {
     const token = localStorage.getItem('adminToken');
     if (!token) {
-      window.location.replace('/auth/login');
+      window.location.replace('/admin/login'); // Corregido
       return;
     }
 

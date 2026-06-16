@@ -33,7 +33,7 @@ export default function EditRafflePage({ params }: { params: Promise<{ id: strin
   useEffect(() => {
     const token = localStorage.getItem('adminToken');
     if (!token) {
-      window.location.replace('/auth/login');
+      window.location.replace('/admin/login');
       return;
     }
 

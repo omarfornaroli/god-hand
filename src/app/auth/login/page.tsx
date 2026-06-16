@@ -1,122 +1,91 @@
 
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
-import { ShieldAlert, LogIn, Loader2 } from 'lucide-react';
-import Link from 'next/link';
+import { Loader2, LogIn } from 'lucide-react';
 
-function LoginForm() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+export default function LoginPage() {
+  const [formData, setFormData] = useState({ email: '', password: '' });
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
   const { toast } = useToast();
 
-  useEffect(() => {
-    // Si ya hay un token, redirigir al admin
-    if (localStorage.getItem('adminToken')) {
-      window.location.replace('/admin');
-    }
-  }, []);
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
-  const handleAuth = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading) return;
-    
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ ...formData, isAdminLogin: false }), // Especificamos que es un login de cliente
       });
 
       const data = await res.json();
 
       if (res.ok) {
-        // Almacenamiento exclusivo en localStorage
-        localStorage.setItem('adminToken', data.token);
-        localStorage.setItem('userSession', JSON.stringify(data.user));
-
-        toast({ title: 'Bienvenido', description: 'Accediendo...' });
-        window.location.replace('/admin');
+        toast({ title: '¡Bienvenido/a!', description: 'Has iniciado sesión correctamente.' });
+        localStorage.setItem('sessionToken', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        router.push('/');
+        router.refresh();
       } else {
-        toast({ 
-          title: 'Error', 
-          description: data.message || 'Credenciales inválidas', 
-          variant: 'destructive' 
-        });
+        throw new Error(data.message || 'No se pudo iniciar sesión.');
       }
-    } catch (error) {
-      toast({ 
-        title: 'Error de Red', 
-        description: 'No se pudo conectar con el servidor.', 
-        variant: 'destructive' 
-      });
+    } catch (error: any) {
+      toast({ title: 'Error de Autenticación', description: error.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleAuth}>
-      <CardContent className="space-y-5 px-8">
-        <div className="space-y-2">
-          <label className="text-xs font-bold uppercase text-slate-500">Email</label>
-          <Input
-            type="email"
-            placeholder="admin@sortealo.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="h-12 bg-slate-50 rounded-xl"
-          />
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+         <div className="text-center mb-6">
+          <Link href="/" className="inline-block text-primary font-bold text-3xl font-headline">
+            Sorteos Solidarios
+          </Link>
         </div>
-        <div className="space-y-2">
-          <label className="text-xs font-bold uppercase text-slate-500">Contraseña</label>
-          <Input
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="h-12 bg-slate-50 rounded-xl"
-          />
-        </div>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-5 p-8">
-        <Button type="submit" className="w-full h-14 font-bold rounded-xl" disabled={loading}>
-          {loading ? <Loader2 className="animate-spin" /> : <LogIn />}
-          {loading ? 'Entrando...' : 'Acceder al Panel'}
-        </Button>
-        <div className="text-sm text-center">
-          <Link href="/auth/register" className="text-primary font-bold">Solicitar registro</Link>
-        </div>
-      </CardFooter>
-    </form>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-50 p-4">
-      <Card className="w-full max-w-md shadow-2xl rounded-3xl overflow-hidden bg-white">
-        <CardHeader className="text-center pt-10">
-          <div className="flex justify-center mb-6">
-            <div className="p-4 bg-primary/10 rounded-2xl">
-              <ShieldAlert className="w-10 h-10 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-3xl font-bold font-headline">Panel Admin</CardTitle>
-          <p className="text-slate-500">Ingresa para gestionar La mano de DIOS</p>
-        </CardHeader>
-        <Suspense fallback={<div className="p-10 text-center">Cargando...</div>}>
-          <LoginForm />
-        </Suspense>
-      </Card>
+        <Card className="rounded-[2rem] shadow-2xl border-slate-200">
+          <CardHeader className="text-center p-8">
+            <CardTitle className="text-3xl font-headline font-bold">Iniciar Sesión</CardTitle>
+            <p className="text-slate-500">Ingresá a tu cuenta para participar.</p>
+          </CardHeader>
+          <CardContent className="p-8 pt-0">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" name="email" type="email" value={formData.email} onChange={handleChange} required className="h-12 rounded-xl" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Contraseña</Label>
+                <Input id="password" name="password" type="password" value={formData.password} onChange={handleChange} required className="h-12 rounded-xl" />
+              </div>
+              <Button type="submit" className="w-full h-14 text-lg font-bold rounded-2xl" disabled={loading}>
+                {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <LogIn className="w-5 h-5 mr-2" />}
+                Ingresar
+              </Button>
+               <div className="text-center text-sm text-slate-500 pt-4">
+                ¿No tenés una cuenta? 
+                <Link href="/auth/register" className="font-bold text-primary hover:underline">
+                   Crear una Cuenta
+                </Link>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

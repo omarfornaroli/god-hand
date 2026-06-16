@@ -2,107 +2,118 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
-import { UserPlus, ArrowLeft, MailCheck } from 'lucide-react';
-import Link from 'next/link';
+import { Loader2, UserPlus } from 'lucide-react';
 
 export default function RegisterPage() {
-  const [email, setEmail] = useState('');
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    dni: '',
+    phone: '',
+    email: '',
+    password: ''
+  });
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const router = useRouter();
   const { toast } = useToast();
 
-  const handleRegister = async (e: React.FormEvent) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify(formData),
       });
 
       const data = await res.json();
 
       if (res.ok) {
-        setSuccess(true);
+        toast({
+          title: '¡Registro Exitoso!',
+          description: data.message,
+        });
+        router.push('/auth/login');
       } else {
-        toast({ title: 'Error', description: data.message, variant: 'destructive' });
+        throw new Error(data.message || 'Algo salió mal durante el registro.');
       }
-    } catch (error) {
-      toast({ title: 'Error', description: 'Error al conectar con el servidor', variant: 'destructive' });
+    } catch (error: any) {
+      toast({ title: 'Error en el Registro', description: error.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
   };
 
-  if (success) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-50 p-4">
-        <Card className="w-full max-w-md text-center shadow-xl border-slate-200 p-8 rounded-[2rem]">
-          <CardHeader>
-            <div className="flex justify-center mb-4">
-              <div className="p-4 bg-green-100 rounded-2xl">
-                <MailCheck className="w-10 h-10 text-green-600" />
-              </div>
-            </div>
-            <CardTitle className="text-3xl font-bold">Solicitud Enviada</CardTitle>
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-6">
+          <Link href="/" className="inline-block text-primary font-bold text-3xl font-headline">
+            Sorteos Solidarios
+          </Link>
+        </div>
+        <Card className="rounded-[2rem] shadow-2xl border-slate-200">
+          <CardHeader className="text-center p-8">
+            <CardTitle className="text-3xl font-headline font-bold">Crear una Cuenta</CardTitle>
+            <p className="text-slate-500">Unite para empezar a participar.</p>
           </CardHeader>
-          <CardContent className="space-y-4 pt-4">
-            <p className="text-slate-500 font-medium">
-              Se ha enviado una notificación al administrador para aprobar tu acceso. 
-              Recibirás un email una vez aprobado.
-            </p>
+          <CardContent className="p-8 pt-0">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                 <div className="space-y-2">
+                  <Label htmlFor="firstName">Nombre</Label>
+                  <Input id="firstName" name="firstName" value={formData.firstName} onChange={handleChange} required className="h-12 rounded-xl" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lastName">Apellido</Label>
+                  <Input id="lastName" name="lastName" value={formData.lastName} onChange={handleChange} required className="h-12 rounded-xl" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="dni">DNI</Label>
+                  <Input id="dni" name="dni" value={formData.dni} onChange={handleChange} required className="h-12 rounded-xl" />
+                </div>
+                 <div className="space-y-2">
+                  <Label htmlFor="phone">Teléfono</Label>
+                  <Input id="phone" name="phone" value={formData.phone} onChange={handleChange} required className="h-12 rounded-xl" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" name="email" type="email" value={formData.email} onChange={handleChange} required className="h-12 rounded-xl" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Contraseña</Label>
+                <Input id="password" name="password" type="password" value={formData.password} onChange={handleChange} required className="h-12 rounded-xl" />
+              </div>
+              <Button type="submit" className="w-full h-14 text-lg font-bold rounded-2xl" disabled={loading}>
+                {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <UserPlus className="w-5 h-5 mr-2" />}
+                Crear Cuenta
+              </Button>
+               <div className="text-center text-sm text-slate-500 pt-4">
+                ¿Ya tenés una cuenta? 
+                <Link href="/auth/login" className="font-bold text-primary hover:underline">
+                   Iniciar Sesión
+                </Link>
+              </div>
+            </form>
           </CardContent>
-          <CardFooter className="pt-8">
-            <Button asChild variant="outline" className="w-full h-12 rounded-xl">
-              <Link href="/auth/login">Volver al Login</Link>
-            </Button>
-          </CardFooter>
         </Card>
       </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-50 p-4">
-      <Card className="w-full max-w-md shadow-2xl border-slate-200 bg-white rounded-[2rem] overflow-hidden">
-        <CardHeader className="space-y-1 p-10 pb-6 text-center">
-          <CardTitle className="text-3xl font-bold font-headline">Solicitar Acceso</CardTitle>
-          <p className="text-slate-500 font-medium pt-2">
-            Regístrate para gestionar sorteos en La mano de DIOS.
-          </p>
-        </CardHeader>
-        <form onSubmit={handleRegister}>
-          <CardContent className="space-y-6 px-10">
-            <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500" htmlFor="email">Tu Email</label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="ejemplo@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="h-12 bg-slate-50 border-slate-200 rounded-xl focus:bg-white"
-              />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-6 p-10 pt-6">
-            <Button type="submit" className="w-full h-14 font-bold gap-2 text-base rounded-xl shadow-lg" disabled={loading}>
-              <UserPlus className="w-5 h-5" />
-              {loading ? 'Procesando...' : 'Solicitar Registro'}
-            </Button>
-            <Link href="/auth/login" className="text-sm text-primary font-bold hover:underline flex items-center gap-2 justify-center">
-              <ArrowLeft className="w-4 h-4" /> Ya tengo una cuenta
-            </Link>
-          </CardFooter>
-        </form>
-      </Card>
     </div>
   );
 }

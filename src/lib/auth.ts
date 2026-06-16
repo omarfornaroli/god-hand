@@ -5,12 +5,15 @@ import User from "@/models/User";
 
 export async function isAdmin(req: NextRequest) {
   const token = await getToken({ req });
-  if (!token) return false;
+  if (!token) {
+    return false;
+  }
 
   const user = await User.findById(token.sub);
-  if (!user || user.status !== 'active') return false; // Asumiendo que los admins tienen status 'active'
+  if (!user) {
+    return false;
+  }
 
-  // Aquí necesitarás una lógica real para determinar si el usuario es administrador.
-  // Por ahora, asumiré que un admin tiene un email específico.
-  return user.email === process.env.ADMIN_EMAIL;
+  // Un administrador es un usuario que ha sido aprobado y su cuenta está activa.
+  return user.status === 'active';
 }

@@ -1,16 +1,16 @@
 
-import mongoose, { Schema, Document, model, models } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IDraw extends Document {
-  winner: mongoose.Schema.Types.ObjectId;
-  debt: mongoose.Schema.Types.ObjectId;
+  amount: number;
   drawDate: Date;
+  isActive: boolean;
 }
 
 const DrawSchema: Schema = new Schema({
-  winner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  debt: { type: mongoose.Schema.Types.ObjectId, ref: 'Debt', required: true },
-  drawDate: { type: Date, default: Date.now },
-});
+  amount: { type: Number, required: true },
+  drawDate: { type: Date, required: true },
+  isActive: { type: Boolean, default: true },
+}, { timestamps: true });
 
-export default models.Draw || model<IDraw>('Draw', DrawSchema);
+export default mongoose.models.Draw || mongoose.model<IDraw>('Draw', DrawSchema);

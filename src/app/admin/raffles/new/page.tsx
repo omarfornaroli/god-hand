@@ -8,14 +8,20 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { ChevronLeft, Save, Loader2, Upload, Star, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { ChevronLeft, Save, Loader2, Upload, Star, Image as ImageIcon, Sparkles, AlertTriangle } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import Link from 'next/link';
+
+interface Stats {
+  totalDonationAmount: number;
+  totalDebtAmount: number;
+}
 
 export default function NewRafflePage() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    amount: 0,
     imageUrl: '',
     ticketPrice: 500,
     maxTickets: 1000,
@@ -24,6 +30,9 @@ export default function NewRafflePage() {
   });
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [accumulatedPool, setAccumulatedPool] = useState(0);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [error, setError] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -31,7 +40,29 @@ export default function NewRafflePage() {
     const token = localStorage.getItem('adminToken');
     if (!token) {
       window.location.replace('/auth/login');
+      return;
     }
+
+    async function fetchStats() {
+      try {
+        const res = await fetch('/api/admin/stats', {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data: Stats = await res.json();
+          const pool = data.totalDonationAmount - data.totalDebtAmount;
+          setAccumulatedPool(pool > 0 ? pool : 0);
+        } else {
+          setError('No se pudo cargar el pozo acumulado.');
+        }
+      } catch (err) {
+        setError('Error de red al cargar estadísticas.');
+      } finally {
+        setStatsLoading(false);
+      }
+    }
+
+    fetchStats();
   }, []);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,13 +78,12 @@ export default function NewRafflePage() {
         method: 'POST',
         body: formDataUpload,
       });
-
       if (res.ok) {
         const data = await res.json();
         setFormData(prev => ({ ...prev, imageUrl: data.url }));
-        toast({ title: 'Imagen cargada', description: 'La imagen del premio se subió correctamente.' });
+        toast({ title: 'Imagen cargada', description: 'La imagen se subió correctamente.' });
       } else {
-        throw new Error('Upload failed');
+        throw new Error('Fallo en la carga');
       }
     } catch (error) {
       toast({ title: 'Error de carga', description: 'No se pudo subir la imagen.', variant: 'destructive' });
@@ -64,36 +94,38 @@ export default function NewRafflePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.amount > accumulatedPool) {
+        toast({ title: 'Monto inválido', description: `El monto del premio no puede superar el pozo acumulado.`, variant: 'destructive' });
+        return;
+    }
     if (!formData.imageUrl) {
       toast({ title: 'Atención', description: 'Debes cargar una imagen del premio.', variant: 'destructive' });
       return;
     }
     setLoading(true);
-    
     try {
       const token = localStorage.getItem('adminToken');
       const res = await fetch('/api/raffles', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(formData),
       });
-
       if (res.ok) {
         toast({ title: 'Sorteo Creado', description: 'El sorteo ha sido publicado con éxito.' });
         router.push('/admin');
         router.refresh();
       } else {
-        throw new Error('Error al crear');
+        const errorData = await res.json();
+        throw new Error(errorData.message || 'Error al crear el sorteo');
       }
-    } catch (error) {
-      toast({ title: 'Error', description: 'No se pudo crear el sorteo.', variant: 'destructive' });
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
   };
+
+  const isInvalidAmount = formData.amount > accumulatedPool;
 
   return (
     <div className="container mx-auto py-10 px-4 max-w-2xl">
@@ -108,6 +140,15 @@ export default function NewRafflePage() {
           <p className="text-slate-500">Configura los detalles del próximo gran premio.</p>
         </CardHeader>
         <CardContent className="p-8">
+          <div className="mb-8 p-4 bg-primary/10 border-l-4 border-primary rounded-2xl text-center">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-primary mb-1">Pozo Acumulado Actual</h2>
+            {statsLoading ? (
+                <Loader2 className="w-8 h-8 mx-auto animate-spin text-primary" />
+            ) : (
+                <p className="text-4xl font-bold text-primary">S/ {accumulatedPool.toFixed(2)}</p>
+            )}
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-10">
             <div className="space-y-6">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
@@ -126,7 +167,17 @@ export default function NewRafflePage() {
                 />
               </div>
               
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Monto del Premio ($)</label>
+                  <Input
+                    type="number"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({...formData, amount: Number(e.target.value)})}
+                    required
+                    className={`h-12 rounded-xl transition-colors ${isInvalidAmount ? 'border-red-500 ring-2 ring-red-200' : ''}`}
+                  />
+                </div>
                 <div className="space-y-2">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Precio por Chance ($)</label>
                   <Input
@@ -148,6 +199,12 @@ export default function NewRafflePage() {
                   />
                 </div>
               </div>
+               {isInvalidAmount && (
+                <div className="flex items-center gap-2 text-red-600 bg-red-50 p-3 rounded-lg">
+                  <AlertTriangle className="w-5 h-5"/>
+                  <p className="text-sm font-bold">El monto no puede superar el pozo acumulado.</p>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Fecha del Sorteo</label>
@@ -223,7 +280,7 @@ export default function NewRafflePage() {
               />
             </div>
 
-            <Button type="submit" className="w-full h-16 text-lg font-black rounded-2xl shadow-xl transition-all hover:scale-[1.01] active:scale-95" disabled={loading || uploading}>
+            <Button type="submit" className="w-full h-16 text-lg font-black rounded-2xl shadow-xl transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed" disabled={loading || uploading || isInvalidAmount}>
               {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <Save className="w-6 h-6" />}
               {loading ? 'Publicando...' : 'Publicar Sorteo'}
             </Button>

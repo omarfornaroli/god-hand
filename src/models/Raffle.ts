@@ -15,6 +15,7 @@ export interface IParticipant {
 export interface IRaffle extends Document {
   name: string;
   description: string;
+  amount: number; // <-- Campo añadido
   imageUrl: string;
   participants: IParticipant[];
   isFinished: boolean;
@@ -44,6 +45,7 @@ const ParticipantSchema = new Schema({
 const RaffleSchema: Schema = new Schema({
   name: { type: String, required: true },
   description: { type: String, required: true },
+  amount: { type: Number, required: true }, // <-- Campo añadido
   imageUrl: { type: String, required: true },
   participants: { type: [ParticipantSchema], default: [] },
   isFinished: { type: Boolean, default: false },

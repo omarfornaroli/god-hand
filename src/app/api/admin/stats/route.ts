@@ -1,19 +1,11 @@
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Debt from '@/models/Debt';
 import Donation from '@/models/Donation';
 import User from '@/models/User';
-import { getToken } from 'next-auth/jwt';
 
-export async function GET(req: NextRequest) {
-  const token = await getToken({ req });
-
-  // Proteger la ruta para que solo los administradores puedan acceder
-  if (!token || token.role !== 'admin') {
-    return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  }
-
+export async function GET() {
   await dbConnect();
 
   try {

@@ -5,6 +5,7 @@ import Debt from '@/models/Debt';
 import User from '@/models/User';
 import Draw from '@/models/Draw';
 import { getToken } from 'next-auth/jwt';
+import { sendEmail } from '@/lib/email';
 
 export async function POST(req: NextRequest) {
   const token = await getToken({ req });
@@ -38,7 +39,14 @@ export async function POST(req: NextRequest) {
     });
     await newDraw.save();
 
-    // 5. Devolver el ganador
+    // 5. Enviar correo electrónico al ganador
+    await sendEmail({
+      to: winnerDebt.user.email,
+      subject: '¡Ganaste el sorteo!',
+      html: `<h1>¡Felicidades, ${winnerDebt.user.name}!</h1><p>Has ganado el sorteo y tu deuda de $${winnerDebt.amount} ha sido condonada.</p>`,
+    });
+
+    // 6. Devolver el ganador
     return NextResponse.json({ user: winnerDebt.user });
 
   } catch (error) {
